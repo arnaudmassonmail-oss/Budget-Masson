@@ -340,6 +340,7 @@ footer.note{font-size:11px;color:var(--muted);text-align:center;padding:15px 4px
 .drow .rt small,.dres .rt small{display:block;font-size:12px;font-weight:600;color:#5f6f88;margin-top:2px}
 .drow .rt b{display:block}
 .acr .rt b{font-size:15px;white-space:nowrap}
+.acr .rt b{white-space:normal;overflow-wrap:anywhere}.acsav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-weight:700;color:#0d2a5c}
 .acr .rt small b{display:inline;font-size:12px;white-space:normal}
 .acr .ci{width:48px;height:48px}.acr .am{font-size:15px}.acr .rb{width:36px;height:36px}
 .dbig{display:flex;flex-direction:column;justify-content:center}
@@ -2084,7 +2085,7 @@ function hico(i){return document.querySelectorAll('.mrow .ico img')[i]?.src||''}
 function openAccount(k){
   const m=cur(),s=m.savings||{},isC=(k==='new'||typeof k==='number');let fields;
   if(isC){const a=k==='new'?{name:'',desc:'',amount:''}:data.accounts[k];
-    fields=`<label>Nom</label><input id="acN" value="${esc(a.name)}"><label>Description</label><input id="acD" value="${esc(a.desc||'')}"><label>Montant (€)</label><input id="acA" type="number" step=".01" value="${a.amount}">`}
+    fields=`<label>Nom</label><input id="acN" value="${esc(a.name)}"><label>Description</label><input id="acD" value="${esc(a.desc||'')}"><label>Montant (€)</label><input id="acA" type="number" step=".01" value="${a.amount}"><label class="acsav"><input class="check" type="checkbox" id="acS" ${a.savings?'checked':''}> Ajouter au total des épargnes</label>`}
   else fields=`<label>Solde (€)</label><input id="acA" type="number" step=".01" value="${money2(k==='common'?m.commonAccount:k==='long'?s.longBalance:s.taxBalance)}">`+(k==='common'?'':`<label>Budget (€)</label><input id="acB" type="number" step=".01" value="${money2(k==='long'?s.longBudget:s.taxBudget)}">`);
   document.getElementById('modalTitle').textContent=k==='new'?'Ajouter un compte':isC?'Modifier le compte':{common:'Compte commun',long:'Épargne longue',tax:"Crédit d'impôt"}[k];
   document.getElementById('form').innerHTML=fields+`<button class="primary" onclick="saveAccount(${typeof k==='number'?k:"'"+k+"'"})">Enregistrer</button>`;
@@ -2092,7 +2093,7 @@ function openAccount(k){
 function saveAccount(k){
   const v=id=>money2(+(document.getElementById(id)?.value)||0),m=cur();
   if(k==='new'||typeof k==='number'){const name=document.getElementById('acN').value.trim();if(!name)return alert('Indique un nom.');
-    const o={name,desc:document.getElementById('acD').value.trim(),amount:v('acA')};if(!data.accounts)data.accounts=[];if(k==='new')data.accounts.push(o);else data.accounts[k]=o}
+    const o={name,desc:document.getElementById('acD').value.trim(),amount:v('acA'),savings:!!document.getElementById('acS')?.checked};if(!data.accounts)data.accounts=[];if(k==='new')data.accounts.push(o);else data.accounts[k]=o}
   else{if(!m.savings)m.savings={longBudget:0,longBalance:0,taxBudget:0,taxBalance:0};
     if(k==='common')m.commonAccount=Math.max(0,v('acA'));else if(k==='long'){m.savings.longBalance=v('acA');m.savings.longBudget=v('acB')}else{m.savings.taxBalance=v('acA');m.savings.taxBudget=v('acB')}}
   save();closeModal()}
@@ -2121,14 +2122,14 @@ function renderPops2(){
   // --- Comptes
   const s=m.savings||{longBudget:0,longBalance:0,taxBudget:0,taxBalance:0},short=money2(data.provisions.reduce((z,p)=>z+provBalance(p),0)),sur=fixedBefore11Total();
   const accTot=money2((+m.commonAccount||0)+(+s.longBalance||0)+short+(+s.taxBalance||0)+(data.accounts||[]).reduce((z,a)=>z+(+a.amount||0),0));
-  {const sav=money2((+s.longBalance||0)+short+(+s.taxBalance||0));$('pcSub').innerHTML='Total : '+euro(accTot)+'<small class="pcsav">Épargnes + crédit d\'impôt : '+euro(sav)+'</small>'}{const h=document.getElementById('hmAcc');if(h)h.textContent=euro(accTot)}
+  {const sav=money2((+s.longBalance||0)+short+(+s.taxBalance||0)+(data.accounts||[]).filter(a=>a.savings).reduce((z,a)=>z+(+a.amount||0),0)),hasX=(data.accounts||[]).some(a=>a.savings);$('pcSub').innerHTML='Total : '+euro(accTot)+'<small class="pcsav">Épargnes'+(hasX?' (dont comptes ajoutés)':'')+' + crédit d\'impôt : '+euro(sav)+'</small>'}{const h=document.getElementById('hmAcc');if(h)h.textContent=euro(accTot)}
   const ac=(ic,t1,d,v,col,ed,del)=>`<div class="acr">${ic}<div class="rt"><b>${t1}</b><small class="muted">${d}</small></div><span class="am" style="color:${col}">${v}</span><button class="rb bb" onclick="${ed}">${PEN_C}</button><button class="rb d ${del?'':'off'}" onclick="${del}">${TRA_C}</button></div>`;
   const ci=(cls,svg)=>`<i class="ci big ${cls}">${svg}</i>`;
   $('pcList').innerHTML=ac(ci('blc',svgI('bank',26)),'Compte commun','Compte bancaire principal pour les dépenses communes.<br><b style="color:'+(sur<0?'#c4122f':'#b36b0a')+'">Surplus : '+euro(sur)+'</b>',euro(m.commonAccount||0),'#1b4f9e',"openAccount('common')","resetAccount('common')")
    +ac(ci('grc',svgI('bars',26)),'Épargne longue','Projets à long terme (immobilier, retraite, …).',euro(s.longBalance),'#0b7a4b',"openAccount('long')","resetAccount('long')")
    +ac(`<img class="ci" src="${hico(3)}" alt="">`,'Épargne courte','Projets à court terme (vacances, achats, …).',euro(short),'#b36b0a',"closePop('popCmp');openPop('popProv')",'')
    +ac(ci('rdc2',svgI('doc',26)),'Crédit d\'impôt','Montant à recevoir ou à déduire.',euro(s.taxBalance),'#c4122f',"openAccount('tax')","resetAccount('tax')")
-   +(data.accounts||[]).map((a,i)=>ac(ci('blc',svgI('bank',26)),esc(a.name),esc(a.desc||'Compte personnalisé'),euro(a.amount),'#1b4f9e',`openAccount(${i})`,`deleteAccount(${i})`)).join('');
+   +(data.accounts||[]).map((a,i)=>ac(ci('blc',svgI('bank',26)),esc(a.name),esc(a.desc||'Compte personnalisé')+(a.savings?'<br><b style="color:#0b7a4b">✓ Compté dans les épargnes</b>':''),euro(a.amount),'#1b4f9e',`openAccount(${i})`,`deleteAccount(${i})`)).join('');
 }
 
 const PEN2=PEN_C,TRA2=TRA_C;
