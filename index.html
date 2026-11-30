@@ -572,18 +572,30 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 .pop .pmrow.act{border-color:#5b3fc4;background:#f4f1fe}.pop .pmrow .pmch{color:#5b3fc4}
 .pop .pmf>div{background:#f4f1fe!important}.pop .pmf b{color:#3a2585!important}
 .mitem{text-align:left}
+.nauth{max-width:480px;margin:0 auto;min-height:100dvh;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 12vh) 16px 24px;font-family:'Nunito Sans','Segoe UI',-apple-system,sans-serif}
+.nauth-hero{background:linear-gradient(150deg,#163f86,#2560c4);color:#fff;border-radius:24px;padding:22px 22px 26px;box-shadow:0 8px 20px rgba(27,79,158,.3)}
+.nauth-hero small{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800}
+.nauth-hero h1{font-size:34px;font-weight:900;letter-spacing:-.5px;margin:16px 0 2px;color:#fff;line-height:1.1}
+.nauth-hero span{font-size:15px;font-weight:700;opacity:.9}
+.nauth-card{background:#fff;border-radius:20px;padding:18px 16px 16px;margin-top:12px;box-shadow:0 1px 4px rgba(28,41,69,.06)}
+.nauth-card label{display:block;font-size:14px;font-weight:700;color:#5f6f88;margin:4px 2px 6px}
+.nauth-card input{width:100%;box-sizing:border-box;border:1.5px solid #dbe3ef;border-radius:14px;padding:14px;font-size:16px;color:#0d2a5c;background:#f8fafd;margin-bottom:12px}
+.nauth-card input:focus{outline:none;border-color:#2560c4;background:#fff}
+.nauth-btn{width:100%;background:#1b4f9e;color:#fff;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:900;margin-top:4px;box-shadow:0 8px 20px rgba(27,79,158,.25)}
+.nauth-msg{font-size:13px;color:#5f6f88;text-align:center;margin-top:10px;min-height:1em}
 </style>
 <!-- v_personnes_stats_provisions_3 -->
 </head>
 <body>
-<div id="authScreen" class="auth-card">
-  <h1>Mon Budget</h1>
-  <div class="sub" style="margin-bottom:16px">Budget partagé Arnaud & Sandra</div>
-  <div class="auth-note" style="margin-bottom:12px">Connecte-toi avec l'adresse e-mail et le mot de passe du compte créé dans Supabase.</div>
-  <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="Votre e-mail">
-  <label>Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Votre mot de passe">
-  <button class="primary" onclick="signIn()">Se connecter</button>
-  <div id="authMsg" class="auth-note" style="margin-top:10px"></div>
+<div id="authScreen" class="nauth">
+  <div class="nauth-hero"><small>Budget partagé</small><h1>Budget Masson</h1><span>Arnaud &amp; Sandra</span></div>
+  <div class="nauth-card">
+    <label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="ton@email.fr">
+    <label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')signIn()">
+    <button class="nauth-btn" onclick="signIn()">Se connecter</button>
+    <div id="authMsg" class="nauth-msg"></div>
+  </div>
+</div>
 </div>
 
 <div id="appShell" style="display:none">
