@@ -545,20 +545,33 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 .pop .pmb.op{background:var(--c)!important;color:#fff!important}
 .pop .pcbar i{background:var(--c)!important}
 .sync-pill.ndot{background:#1b4f9e}.sync-pill.ndot.off{background:#fff;box-shadow:inset 0 0 0 3px #c4122f}
-#popRev{--c:#0b7a4b;--cd:#08502f;--cl:#dff3e8;--cl2:#eef9f2;--cbg:#f3faf6;--cline:#c4e6d2;--cmut:#4f7a63}
-#popDisp{--c:#0b7a4b;--cd:#08502f;--cl:#dff3e8;--cl2:#eef9f2;--cbg:#f3faf6;--cline:#c4e6d2;--cmut:#4f7a63}
-#popFix{--c:#c4122f;--cd:#7d0b1e;--cl:#fde4e7;--cl2:#fdf0f2;--cbg:#fdf6f7;--cline:#f4c6cd;--cmut:#8a5560}
-#popVar{--c:#1b4f9e;--cd:#0d2a5c;--cl:#dcebfb;--cl2:#eef4fc;--cbg:#f3f7fc;--cline:#c9dcf3;--cmut:#5f6f88}
-#popVarCat{--c:#1b4f9e;--cd:#0d2a5c;--cl:#dcebfb;--cl2:#eef4fc;--cbg:#f3f7fc;--cline:#c9dcf3;--cmut:#5f6f88}
-#popVarStats{--c:#1b4f9e;--cd:#0d2a5c;--cl:#dcebfb;--cl2:#eef4fc;--cbg:#f3f7fc;--cline:#c9dcf3;--cmut:#5f6f88}
-#popProv{--c:#a55f0a;--cd:#5a3000;--cl:#fbe7c3;--cl2:#fdf1dc;--cbg:#fffaf0;--cline:#f1d9a8;--cmut:#8a6a3a}
-#popProvDet{--c:#a55f0a;--cd:#5a3000;--cl:#fbe7c3;--cl2:#fdf1dc;--cbg:#fffaf0;--cline:#f1d9a8;--cmut:#8a6a3a}
+#popRev{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popDisp{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popFix{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popVar{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popVarCat{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popVarStats{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popProv{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popProvDet{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
 #popCmp{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
-#popMonth{--c:#5b3fc4;--cd:#3a2585;--cl:#ece7fd;--cl2:#f4f1fe;--cbg:#f8f6ff;--cline:#d9d0f8;--cmut:#6a5f8f}
-#popMenu{--c:#4f5f7a;--cd:#0d2a5c;--cl:#e6eaf1;--cl2:#f0f2f6;--cbg:#f3f5f9;--cline:#d5dbe5;--cmut:#5f6f88}
+#popMonth{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
+#popMenu{--c:#3d4f8f;--cd:#1e2a55;--cl:#e2e7f5;--cl2:#eef1f9;--cbg:#f4f6fb;--cline:#cdd5ec;--cmut:#5f6888}
 #popDisp .drow .rimg,#popCmp img.ci{filter:grayscale(1) contrast(.9);opacity:.55}
 #popDisp .drow .amt,#popDisp .drow .op{color:var(--cd)!important}
 .pop .pcbar{background:var(--cl2)}
+/* Même couleur et même hauteur pour toutes les fenêtres */
+.pop:not(.sub) .popcard{height:min(86vh,760px);max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pop .popico{filter:grayscale(1) sepia(.25) hue-rotate(185deg) saturate(1.6) brightness(1.05)}
+#popDisp .drow .amt,#popDisp .drow .op{color:var(--cd)!important}
+.pop .pcamt.done,.pop .pcok.on{background:var(--c)!important}
+#modal[data-theme]{--tc:#3d4f8f;--tbtn:#3d4f8f;--tink:#fff;--tbg:#f4f6fb;--tline:#cdd5ec;--tx:#e2e7f5}
+.nhero{cursor:pointer}.nmon{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.mitem{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:6px 14px;background:#fff;color:#1e2a55;border:0;border-radius:14px;padding:15px 16px;font-size:16px;font-weight:800;box-shadow:inset 0 0 0 1.5px #cdd5ec}
+.mitem small{font-weight:700;color:#5f6888;font-size:13px}
+.pop .pmbtn.sec{background:#e2e7f5;color:#1e2a55}.pop .pmbtn.pri{background:#3d4f8f;color:#fff}
+.pop .pmrow.act{border-color:#3d4f8f;background:#eef1f9}.pop .pmrow .pmch{color:#3d4f8f}
+.pop .pmf>div{background:#eef1f9!important}.pop .pmf b{color:#1e2a55!important}
+.mitem{text-align:left}
 </style>
 <!-- v_personnes_stats_provisions_3 -->
 </head>
@@ -839,6 +852,7 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 </div></div></div>
 <div class="pop" id="popMenu" onclick="if(event.target===this)closePop('popMenu')"><div class="popcard">
 <div class="pophead"><h2>Menu</h2><button class="popx bl" onclick="closePop('popMenu')">×</button></div>
+<button class="mitem" onclick="closePop('popMenu');openPop('popMonth')"><span>Mois et historique<br><small>Mois précédents, clôturer, créer le mois suivant</small></span><span>›</span></button>
 <div class="bakcard"><div class="bakt"><b>Sauvegarde</b><small id="bakSub"></small></div><div class="bakb"><button class="bsv" onclick="bakSave()"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 1v5h8V4zm5 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Sauvegarder</button><button class="brs" id="bakRest" onclick="bakRestore()"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.500 4a8 8 0 0 0-7.500 5.200V5H3v7h7v-2H6.300A6 6 0 1 1 6.700 14l-1.900.7A8 8 0 1 0 12.500 4z"/></svg>Restaurer</button></div></div>
 <button class="nout" onclick="signOutBudget()">Déconnexion</button>
 </div></div>
