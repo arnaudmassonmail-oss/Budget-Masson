@@ -512,6 +512,40 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 .nfab{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:#1b4f9e;color:#fff;border:0;border-radius:18px;padding:17px;font-size:17px;font-weight:900;box-shadow:0 8px 20px rgba(27,79,158,.3);z-index:6}
 #home{padding-bottom:100px}
 .nout{display:block;width:calc(100% - 28px);margin:6px 14px 16px;background:#e6eaf1;color:#0d2a5c;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800}
+/* ===== Palette daltonisme : bleus + neutres, états lisibles sans couleur ===== */
+.popcard,.prv,.pfix,.pvar,.pcmp,.pdisp,.pmon,.pmon .poplist,.pk,.pfix .stick,.pvar .stick{background:#f3f5f9!important}
+.pop .hsub,.pop .ritem .ra,.pop .ra.rd,.pop .ra.bl,.pop .green,.pop .red,.pop .neg,.pop .am,.pop .amt,.pop .pvr .a,.pop .pcamt b,.pop .pdm .t b,.pop .pmf b,.pop .dres b,.pop .dbig,.pop .mypart,.pop .mypart label,.pop .restband b,.pop .restband .r11s,.pop .paprev .g,.pop .paprev .r,.pop .pvr.cyc .pdt,.pop .pdnext{color:#0d2a5c!important}
+.pop [style*="color:#"],.pop [style*="rgb(196, 18, 47)"]{color:#0d2a5c!important}
+/* cases et pastilles colorées -> bleu clair / blanc */
+.pop .kp,.pop .kp.y,.pop .kp.bl,.pop .kp.rs,.pop .kp.g,.pop .kp.rd,.pop .pill,.pop .pk4>div,.pop .pdm,.pop .pcamt,.pop .mypart,.pop .restband b,.pop .dbig,.pop .dres,.pop .cb,.pop .cs,.pop .vh .bl,.pop .vh .rs,.pop .paopt,.pop .pvb,.pop .pvhead{background:#fff!important;color:#0d2a5c!important;box-shadow:inset 0 0 0 1.5px #dbe3ef}
+.pop .kp small,.pop .pk4 small,.pop .pdm .t small,.pop .pcamt small,.pop .mypart small{color:#5f6f88!important}
+.pop .kp b,.pop .pk4 b,.pop .cb,.pop .cs,.pop .vh b{color:#0d2a5c!important}
+/* boutons ronds et barres d'ajout -> bleu */
+.pop .popx,.popx.g,.popx.y,.popx.rd,.popx.bl{background:#dcebfb!important;color:#1b4f9e!important}
+.pop .rb.e,.pop .rb.rr,.pop .rb.bb{background:#dcebfb!important;color:#1b4f9e!important}
+.pop .rb.d,.pdel{background:#e8ecf2!important;color:#33415c!important}
+.pop .addbar,.pop .addbar.g,.pop .addbar.y,.pop .addbar.rd,.pop .addbar.bl{background:#dcebfb!important}
+.pop .addbar svg,.pop .addbar b,.pop .addbar span{color:#1b4f9e!important}
+.pop .ci,.pop .ci.rdc,.pop .ci.rdc2,.pop .ci.grc,.pop .ci.blc,.pop .pctop i,.pop .pvn i,.pop .pdc .big,.pop .pdm .ic{background:#dcebfb!important;color:#1b4f9e!important}
+.pop .pdmod,.pop .pdcyc{background:#dcebfb!important;color:#1b4f9e!important}
+.pop .infob{border-color:#1b4f9e!important;color:#1b4f9e!important}
+.pop .check,.fxr .check,.mypart .check{accent-color:#1b4f9e!important}
+/* états : contraste et texte, pas la teinte */
+.pop .pcamt.done,.pop .pdm.done,.pop .kp.y.done{background:#1b4f9e!important;box-shadow:none}
+.pop .pcamt.done small,.pop .pcamt.done b,.pop .pdm.done .t small,.pop .pdm.done .t b,.pop .kp.y.done small,.pop .kp.y.done b{color:#fff!important}
+.pop .pdm.done .ic{background:rgba(255,255,255,.2)!important;color:#fff!important}
+.pop .pcamt.done svg{color:#fff}
+.pop .pcok{background:#dcebfb!important;color:#1b4f9e!important}
+.pop .pcok.on{background:#1b4f9e!important;color:#fff!important}
+.pop .pcok.half{background:#fff!important;color:#1b4f9e!important;box-shadow:inset 0 0 0 2px #1b4f9e}
+.pop .pcok.off{background:#eef1f5!important;color:#aab3c2!important}
+.pop .pvt,.pop .pvt.b,.pop .pvt.g{background:#eef2f8!important;color:#33415c!important}
+.pop .pvt.r{background:#0d2a5c!important;color:#fff!important}
+.pop .pmb,.pop .pmb.op,.pop .pmb.cl,.pop .pmb.nc{background:#eef2f8!important;color:#33415c!important}
+.pop .pmb.op{background:#1b4f9e!important;color:#fff!important}
+.pop .pcbar i{background:#1b4f9e!important}
+.sync-pill.ndot{background:#1b4f9e}.sync-pill.ndot.off{background:#fff;box-shadow:inset 0 0 0 3px #c4122f}
+#modal[data-theme]{--tc:#1b4f9e;--tbtn:#1b4f9e;--tink:#fff;--tbg:#f3f5f9;--tline:#dbe3ef;--tx:#dcebfb}
 </style>
 <!-- v_personnes_stats_provisions_3 -->
 </head>
