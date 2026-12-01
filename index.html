@@ -591,6 +591,7 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 #modal .pah small,#modal .pah b{color:inherit}
 /* Accueil descendu pour éviter le flou de l'iPhone sous l'heure */
 .nhead{padding-top:30px!important}
+#popProv .stick{background:var(--cbg)!important;box-shadow:0 3px 8px rgba(58,37,133,.08);padding-bottom:2px}
 </style>
 <!-- v_personnes_stats_provisions_3 -->
 </head>
@@ -803,11 +804,12 @@ details.pdf summary::after{content:'▾';float:right;color:#6c7a92}details.pdf[o
 <div class="popfoot"><span id="popRevTotT">Total revenus</span><span class="pill g" id="popRevTotal">0,00 €</span></div>
 </div></div>
 <div class="pop" id="popProv" onclick="if(event.target===this)closePop('popProv')"><div class="popcard prv">
-<div class="pophead"><img class="popico" data-home-ico="3" alt=""><div class="hm"><h2>Provisions prévisionnelles</h2><div class="hsub" id="popProvSub" hidden></div></div><button class="popx y" onclick="closePop('popProv')">×</button></div>
+<div class="stick"><div class="pophead"><img class="popico" data-home-ico="3" alt=""><div class="hm"><h2>Provisions prévisionnelles</h2><div class="hsub" id="popProvSub" hidden></div></div><button class="popx y" onclick="closePop('popProv')">×</button></div>
 <div class="kpis">
 <div class="kp y"><small id="pvTotL">À mettre ce mois-ci</small><b id="pvTot"></b></div>
 <div class="kp bl"><small>Arnaud</small><b id="pvA"></b><label><input class="check" type="checkbox" id="pvChkA" onchange="toggleProvTransfer('arnaud',this.checked)"> Payée</label></div>
 <div class="kp rs"><small>Sandra</small><b id="pvS"></b><label><input class="check" type="checkbox" id="pvChkS" onchange="toggleProvTransfer('sandra',this.checked)"> Payée</label></div>
+</div>
 </div>
 <div class="pvsum" id="pvSum" hidden></div>
 <div id="pvRows" class="pvcards"></div>
