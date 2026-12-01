@@ -1260,7 +1260,11 @@ function saveFixed(i){
   if(i===null)cur().fixed.push(obj);else cur().fixed[i]=obj;save();closeModal()
 }
 function deleteFixed(i){if(confirm('Supprimer cette dépense fixe ?')){cur().fixed.splice(i,1);save()}}
-function toggleFixed(i,v){cur().fixed[i].paid=v;save()}
+function toggleFixed(i,v){
+  // Cocher « Payée » retire le montant du compte commun, décocher le remet.
+  // Le solde du compte commun reste modifiable à la main (Comptes > Compte commun).
+  const m=cur(),f=m.fixed[i];if(!f||!!f.paid===!!v)return;
+  f.paid=v;m.commonAccount=money2((+m.commonAccount||0)+(v?-1:1)*(+f.amount||0));save()}
 function toggleFixedTransfer(who,v){cur().fixedTransfer[who]=v;save()}
 
 function provPaidIn(p,k){return money2((p&&p.payments||[]).reduce((z,x)=>String(x.date||'').slice(0,7)===k?z+(+x.amount||0):z,0))}
@@ -1677,7 +1681,11 @@ function deleteExpenseFromManager(i){
 }
 
 function setFixedContribution(who,value){cur().fixedContribution[who]=Math.max(0,+value||0);save()}
-function toggleFixed(i,v){cur().fixed[i].paid=v;save()}
+function toggleFixed(i,v){
+  // Cocher « Payée » retire le montant du compte commun, décocher le remet.
+  // Le solde du compte commun reste modifiable à la main (Comptes > Compte commun).
+  const m=cur(),f=m.fixed[i];if(!f||!!f.paid===!!v)return;
+  f.paid=v;m.commonAccount=money2((+m.commonAccount||0)+(v?-1:1)*(+f.amount||0));save()}
 function toggleFixedTransfer(who,v){cur().fixedTransfer[who]=v;save()}
 function fixedBefore11Total(){
   const m=cur(),t=totals();
