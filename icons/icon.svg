@@ -1,6 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f8a5f"/>
-<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f2b92c"/></linearGradient></defs>
-<g><ellipse cx="256" cy="372" rx="130" ry="40" fill="#c9981a"/><rect x="126" y="332" width="260" height="40" fill="#e8a91a"/><ellipse cx="256" cy="332" rx="130" ry="40" fill="url(#c)"/></g>
-<g><ellipse cx="256" cy="300" rx="130" ry="40" fill="#c9981a"/><rect x="126" y="260" width="260" height="40" fill="#e8a91a"/><ellipse cx="256" cy="260" rx="130" ry="40" fill="url(#c)"/></g>
-<g><ellipse cx="256" cy="228" rx="130" ry="40" fill="#c9981a"/><rect x="126" y="188" width="260" height="40" fill="#e8a91a"/><ellipse cx="256" cy="188" rx="130" ry="40" fill="url(#c)"/><text x="256" y="204" font-family="Arial,sans-serif" font-weight="900" font-size="54" text-anchor="middle" fill="#a8740a">€</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-8 -8.5 80 80">
+<rect x="-8" y="-8.5" width="80" height="80" fill="#5B41C6"/>
+<path d="M15 32C15 11 49 11 49 32" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+<g fill="#FFFFFF" stroke="#5B41C6" stroke-width="1.4" stroke-linejoin="round" paint-order="stroke">
+<path transform="translate(45 14) rotate(35) scale(0.6) translate(-11.5 -12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+<path d="M57.5 17l-4.5 6.5h3l-1 5 4.5-7h-3z"/>
+<circle cx="31" cy="16.5" r="7"/>
+<path d="M9.5 24.5l7.5-7 7.5 7h-2.5v8h-10v-8z"/>
+<path d="M50.5 21l5 2v3.6c0 3.2-2.2 5.6-5 6.6-2.8-1-5-3.4-5-6.6V23z"/>
+<rect x="39" y="20.5" width="6.4" height="11" rx="1.6" transform="rotate(14 42 26)"/>
+<rect x="20" y="22.5" width="12.5" height="8.5" rx="1.6"/>
+<path d="M33 24.5h9.5v2.6H33zM34 27.1h7.5V33H34z"/>
+<path d="M8.5 31.5v-3.2h1.2l1.5-3.6c.3-.6.8-.9 1.4-.9h6.2c.6 0 1.1.3 1.4.9l1.5 3.6h1.2v3.2z"/>
+<path d="M44.5 24.5c1.8 2.5 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1.2-3 3-5.5z"/>
+<path d="M6 31.5a2 2 0 0 1 2-2h48a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/>
+<path d="M9 36h46l-4.6 17.6A4 4 0 0 1 46.5 56.5H17.5a4 4 0 0 1-3.9-2.9z"/>
+</g>
+<g fill="none" stroke="#5B41C6" stroke-width="1.4" stroke-linecap="round">
+<path d="M34.6 13.9a3.6 3.6 0 1 0 0 5.2M28 15.6h4.4M28 17.6h4.4"/>
+<path d="M50.5 24.2v5M48 26.7h5"/>
+<path d="M37.75 24.5v4.5"/>
+<path d="M15.5 41.5h33M17 47.5h30M23 38.5v15.5M32 38.5v15.5M41 38.5v15.5"/>
+</g>
+<g fill="#5B41C6">
+
+<circle cx="12.4" cy="29.9" r="0.9"/><circle cx="18.6" cy="29.9" r="0.9"/>
+<rect x="40.4" y="22.6" width="3.6" height="6.4" rx="0.5" transform="rotate(14 42 26)"/>
+</g>
 </svg>
