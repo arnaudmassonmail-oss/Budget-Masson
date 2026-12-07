@@ -1220,20 +1220,33 @@ function openRevenue(i=null){
   document.getElementById('form').innerHTML=`
   <label>Libellé</label><input id="rName" value="${esc(r.name)}" placeholder="Salaire, CAF...">
   <label>Montant (€)</label><input id="rAmount" type="number" step=".01" value="${r.amount||''}" placeholder="0,00">
-  <label>Pour</label><select id="rPerson"><option value="arnaud" ${r.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${r.person==='sandra'?'selected':''}>Sandra</option><option value="commun" ${(!r.person||r.person==='commun')?'selected':''}>Compte commun</option></select>
+  <label>Pour</label><select id="rPerson">${revDest().map(([v,l])=>`<option value="${v}" ${(r.person||'commun')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
   <label>Date</label><input id="rDate" type="date" value="${r.date||dateNow()}">
   <button class="bluebtn" onclick="saveRevenue(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
 }
+// Destinations possibles d'un revenu : une personne, ou un compte (le montant
+// est alors ajouté au solde de ce compte et n'entre pas dans les disponibles).
+function accId(a,i){if(!a.id)a.id='a'+i;return a.id}
+function revDest(){const L=[['arnaud','Arnaud'],['sandra','Sandra'],['commun','Compte commun']];
+  if(!accHidden('long'))L.push(['acc:long','Épargne longue']);
+  if(!accHidden('tax'))L.push(['acc:tax',"Crédit d'impôt"]);
+  (data.accounts||[]).forEach((a,i)=>L.push(['acc:x:'+accId(a,i),a.name||'Compte']));return L}
+function revDestLabel(k){const d=revDest().find(x=>x[0]===k);return d?d[1]:'Compte supprimé'}
+function accAdjust(m,k,d){if(!d)return;if(!m.savings)m.savings={longBudget:0,longBalance:0,taxBudget:0,taxBalance:0};
+  if(k==='commun')m.commonAccount=money2((+m.commonAccount||0)+d);
+  else if(k==='acc:long')m.savings.longBalance=money2((+m.savings.longBalance||0)+d);
+  else if(k==='acc:tax')m.savings.taxBalance=money2((+m.savings.taxBalance||0)+d);
+  else if(k&&k.startsWith('acc:x:')){const a=(data.accounts||[]).find((a,i)=>accId(a,i)===k.slice(6));if(a)a.amount=money2((+a.amount||0)+d)}}
 function saveRevenue(i){
   const amount=+document.getElementById('rAmount').value,carry=i!==null?cur().revenues[i].carryFrom:undefined;if(carry?!amount:amount<=0)return alert('Indique un montant.');
   const obj={name:document.getElementById('rName').value.trim()||'Revenu',amount,person:document.getElementById('rPerson').value,date:document.getElementById('rDate').value};if(carry)obj.carryFrom=carry;
-  const m=cur(),old=i===null?0:(+m.revenues[i].inAcc||0),add=obj.person==='commun'&&!carry?money2(amount):0;
-  if(add)obj.inAcc=add;
-  m.commonAccount=money2((+m.commonAccount||0)-old+add);
+  const m=cur(),prev=i===null?null:m.revenues[i],add=(obj.person==='commun'||obj.person.startsWith('acc:'))&&!carry?money2(amount):0;
+  if(prev&&+prev.inAcc)accAdjust(m,prev.person,-(+prev.inAcc));
+  if(add){obj.inAcc=add;accAdjust(m,obj.person,add)}
   if(i===null)m.revenues.push(obj);else m.revenues[i]=obj;save();closeModal()
 }
-function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)m.commonAccount=money2((+m.commonAccount||0)-(+r.inAcc));m.revenues.splice(i,1);save()}}
+function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)accAdjust(m,r.person,-(+r.inAcc));m.revenues.splice(i,1);save()}}
 
 function openExpense(i=null){
   const t=i===null?{amount:'',category:data.categories[0]||'Divers',date:dateNow(),note:'',person:'arnaud'}:cur().variables[i];
@@ -2106,12 +2119,12 @@ function closePop(id){document.getElementById(id).classList.remove('open')}
 function renderPops(){
   document.querySelectorAll('img[data-home-ico]').forEach(im=>{const s=document.querySelectorAll('.mrow .ico img')[+im.dataset.homeIco];if(s&&im.src!==s.src)im.src=s.src});
   const m=cur(),n=nameOf(ME),pt=personTotals();
-  const lbl=x=>x.person==='sandra'?'Sandra':x.person==='arnaud'?'Arnaud':(m.closed?'Commun (50 % chacun)':'Compte commun');
+  const lbl=x=>x.person==='sandra'?'Sandra':x.person==='arnaud'?'Arnaud':x.person==='commun'?(m.closed?'Commun (50 % chacun)':'Compte commun'):revDestLabel(x.person);
   const fd=d=>d?new Intl.DateTimeFormat('fr-FR').format(new Date(d+'T00:00:00')):'';
   document.getElementById('popRevTitle').textContent='Revenus '+n;
   document.getElementById('popRevTotT').textContent='Total revenus '+n;
   document.getElementById('popRevTotal').textContent=euro(ME==='arnaud'?pt.incomeA:pt.incomeS);
-  const mine=m.revenues.map((x,i)=>({...x,_i:i})).filter(x=>!x.person||x.person==='commun'||x.person===ME).sort(revSort);
+  const mine=m.revenues.map((x,i)=>({...x,_i:i})).filter(x=>x.person!==(ME==='arnaud'?'sandra':'arnaud')).sort(revSort);
   document.getElementById('popRevList').innerHTML=mine.map(x=>`<div class="ritem"><div class="rt"><b>${esc(x.name)}</b><small>${lbl(x)}${x.date?' · '+fd(x.date):''}</small></div><span class="ra">${euro(x.amount)}</span><button class="rb e" onclick="openRevenue(${x._i})">${PEN_C}</button><button class="rb d" onclick="deleteRevenue(${x._i})">${TRA_C}</button></div>`).join('')||'<div class="empty">Aucun revenu ce mois.</div>';
   const tot=money2(data.provisions.reduce((s,p)=>s+effectiveProvision(p),0)),a=money2(tot/2),s2=money2(tot-a);
   ['popProvSub'].forEach(id=>document.getElementById(id).textContent='À mettre ce mois-ci : '+euro(tot));
