@@ -1152,8 +1152,11 @@ function createNextMonth(){
 
 function personTotals(){
   const m=cur();
-  const incomeA=m.revenues.reduce((s,x)=>s+(x.person==='arnaud'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
-  const incomeS=m.revenues.reduce((s,x)=>s+(x.person==='sandra'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
+  // Un revenu « Commun » va sur le compte commun : il n'entre plus dans le
+  // disponible de chacun (sauf dans les mois déjà clôturés, laissés tels quels).
+  const cHalf=x=>m.closed?(+x.amount||0)/2:0;
+  const incomeA=m.revenues.reduce((s,x)=>s+(x.person==='arnaud'?+x.amount||0:x.person==='commun'?cHalf(x):0),0);
+  const incomeS=m.revenues.reduce((s,x)=>s+(x.person==='sandra'?+x.amount||0:x.person==='commun'?cHalf(x):0),0);
   const variableA=m.variables.reduce((s,x)=>s+(x.person==='arnaud'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
   const variableS=m.variables.reduce((s,x)=>s+(x.person==='sandra'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
 
@@ -1217,7 +1220,7 @@ function openRevenue(i=null){
   document.getElementById('form').innerHTML=`
   <label>Libellé</label><input id="rName" value="${esc(r.name)}" placeholder="Salaire, CAF...">
   <label>Montant (€)</label><input id="rAmount" type="number" step=".01" value="${r.amount||''}" placeholder="0,00">
-  <label>Pour</label><select id="rPerson"><option value="arnaud" ${r.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${r.person==='sandra'?'selected':''}>Sandra</option><option value="commun" ${(!r.person||r.person==='commun')?'selected':''}>Commun</option></select>
+  <label>Pour</label><select id="rPerson"><option value="arnaud" ${r.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${r.person==='sandra'?'selected':''}>Sandra</option><option value="commun" ${(!r.person||r.person==='commun')?'selected':''}>Compte commun</option></select>
   <label>Date</label><input id="rDate" type="date" value="${r.date||dateNow()}">
   <button class="bluebtn" onclick="saveRevenue(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
@@ -1225,9 +1228,12 @@ function openRevenue(i=null){
 function saveRevenue(i){
   const amount=+document.getElementById('rAmount').value,carry=i!==null?cur().revenues[i].carryFrom:undefined;if(carry?!amount:amount<=0)return alert('Indique un montant.');
   const obj={name:document.getElementById('rName').value.trim()||'Revenu',amount,person:document.getElementById('rPerson').value,date:document.getElementById('rDate').value};if(carry)obj.carryFrom=carry;
-  if(i===null)cur().revenues.push(obj);else cur().revenues[i]=obj;save();closeModal()
+  const m=cur(),old=i===null?0:(+m.revenues[i].inAcc||0),add=obj.person==='commun'&&!carry?money2(amount):0;
+  if(add)obj.inAcc=add;
+  m.commonAccount=money2((+m.commonAccount||0)-old+add);
+  if(i===null)m.revenues.push(obj);else m.revenues[i]=obj;save();closeModal()
 }
-function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){cur().revenues.splice(i,1);save()}}
+function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)m.commonAccount=money2((+m.commonAccount||0)-(+r.inAcc));m.revenues.splice(i,1);save()}}
 
 function openExpense(i=null){
   const t=i===null?{amount:'',category:data.categories[0]||'Divers',date:dateNow(),note:'',person:'arnaud'}:cur().variables[i];
@@ -2100,7 +2106,7 @@ function closePop(id){document.getElementById(id).classList.remove('open')}
 function renderPops(){
   document.querySelectorAll('img[data-home-ico]').forEach(im=>{const s=document.querySelectorAll('.mrow .ico img')[+im.dataset.homeIco];if(s&&im.src!==s.src)im.src=s.src});
   const m=cur(),n=nameOf(ME),pt=personTotals();
-  const lbl=x=>x.person==='sandra'?'Sandra':x.person==='arnaud'?'Arnaud':'Commun (50 % chacun)';
+  const lbl=x=>x.person==='sandra'?'Sandra':x.person==='arnaud'?'Arnaud':(m.closed?'Commun (50 % chacun)':'Compte commun');
   const fd=d=>d?new Intl.DateTimeFormat('fr-FR').format(new Date(d+'T00:00:00')):'';
   document.getElementById('popRevTitle').textContent='Revenus '+n;
   document.getElementById('popRevTotT').textContent='Total revenus '+n;
