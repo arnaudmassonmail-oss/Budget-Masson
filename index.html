@@ -1168,21 +1168,12 @@ function personTotals(){
   const fixedA=m.fixedTransfer?.arnaud ? fixedHalfA : 0;
   const fixedS=m.fixedTransfer?.sandra ? fixedHalfS : 0;
 
-  // Même logique pour les provisions : seule une personne cochée prend
-  // sa part. Si une seule personne est cochée, elle prend la totalité.
+  // Même logique pour les provisions : chaque personne cochée prend sa moitié.
   const prov=data.provisions.reduce((s,p)=>s+effectiveProvision(p),0);
   const provHalfA=money2(prov/2);
   const provHalfS=money2(prov-provHalfA);
-  const arnaudProvChecked=!!m.provTransfer?.arnaud;
-  const sandraProvChecked=!!m.provTransfer?.sandra;
-  let provA=0, provS=0;
-  if(arnaudProvChecked && sandraProvChecked){
-    provA=provHalfA; provS=provHalfS;
-  }else if(arnaudProvChecked){
-    provA=money2(prov);
-  }else if(sandraProvChecked){
-    provS=money2(prov);
-  }
+  const provA=m.provTransfer?.arnaud?provHalfA:0;
+  const provS=m.provTransfer?.sandra?provHalfS:0;
 
   return {
     incomeA:money2(incomeA),
