@@ -1048,6 +1048,7 @@ function renderBak(){
 
 function cur(){return data.months[data.active]}
 function save(){
+  try{applyPendingRevenues()}catch(e){}
   localStorage.setItem(KEY,JSON.stringify(data));
   render();
   if(cloudReady && !cloudApplying){
@@ -1213,6 +1214,7 @@ function openRevenue(i=null){
   <label>Montant (€)</label><input id="rAmount" type="number" step=".01" value="${r.amount||''}" placeholder="0,00">
   <label>Pour</label><select id="rPerson">${revDest().map(([v,l])=>`<option value="${v}" ${(r.person||'commun')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
   <label>Date</label><input id="rDate" type="date" value="${r.date||dateNow()}">
+  ${r.carryFrom?'':`<label class="acsav"><input class="check" type="checkbox" id="rDefer"> Paiement différé <small style="font-weight:600;color:var(--cmut,#6a5f8f)">(compter dans ${monthLabel(nextKeyOf(data.active))})</small></label>`}
   <button class="bluebtn" onclick="saveRevenue(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
 }
@@ -1233,10 +1235,26 @@ function saveRevenue(i){
   const amount=+document.getElementById('rAmount').value,carry=i!==null?cur().revenues[i].carryFrom:undefined;if(carry?!amount:amount<=0)return alert('Indique un montant.');
   const obj={name:document.getElementById('rName').value.trim()||'Revenu',amount,person:document.getElementById('rPerson').value,date:document.getElementById('rDate').value};if(carry)obj.carryFrom=carry;
   const m=cur(),prev=i===null?null:m.revenues[i],add=(obj.person==='commun'||obj.person.startsWith('acc:'))&&!carry?money2(amount):0;
+  if(prev&&prev.deferred)obj.deferred=true;
   if(prev&&+prev.inAcc)accAdjust(m,prev.person,-(+prev.inAcc));
+  if(document.getElementById('rDefer')?.checked){
+    // Paiement différé : le revenu compte dans le mois suivant.
+    if(i!==null)m.revenues.splice(i,1);
+    obj.deferred=true;const nk=nextKeyOf(data.active),nm=data.months[nk];
+    if(nm){if(add){obj.inAcc=add;accAdjust(nm,obj.person,add)}nm.revenues.push(obj)}
+    else{if(!data.pendingRevenues)data.pendingRevenues={};(data.pendingRevenues[nk]=data.pendingRevenues[nk]||[]).push(obj)}
+    save();closeModal();return}
   if(add){obj.inAcc=add;accAdjust(m,obj.person,add)}
   if(i===null)m.revenues.push(obj);else m.revenues[i]=obj;save();closeModal()
 }
+// Revenus différés en attente : ajoutés au mois dès qu'il existe.
+function applyPendingRevenues(){
+  const P=data.pendingRevenues;if(!P)return false;let did=false;
+  Object.keys(P).forEach(k=>{const m=data.months[k];if(!m)return;
+    (P[k]||[]).forEach(r=>{const add=(r.person==='commun'||String(r.person).startsWith('acc:'))?money2(+r.amount||0):0;if(add){r.inAcc=add;accAdjust(m,r.person,add)}(m.revenues=m.revenues||[]).push(r)});
+    delete P[k];did=true});
+  return did}
+function deletePendingRevenue(k,j){if(confirm('Supprimer ce revenu différé ?')){data.pendingRevenues[k].splice(j,1);if(!data.pendingRevenues[k].length)delete data.pendingRevenues[k];save()}}
 function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)accAdjust(m,r.person,-(+r.inAcc));m.revenues.splice(i,1);save()}}
 
 function openExpense(i=null){
@@ -2116,7 +2134,9 @@ function renderPops(){
   document.getElementById('popRevTotT').textContent='Total revenus '+n;
   document.getElementById('popRevTotal').textContent=euro(ME==='arnaud'?pt.incomeA:pt.incomeS);
   const mine=m.revenues.map((x,i)=>({...x,_i:i})).filter(x=>x.person!==(ME==='arnaud'?'sandra':'arnaud')).sort(revSort);
-  document.getElementById('popRevList').innerHTML=mine.map(x=>`<div class="ritem"><div class="rt"><b>${esc(x.name)}</b><small>${lbl(x)}${x.date?' · '+fd(x.date):''}</small></div><span class="ra">${euro(x.amount)}</span><button class="rb e" onclick="openRevenue(${x._i})">${PEN_C}</button><button class="rb d" onclick="deleteRevenue(${x._i})">${TRA_C}</button></div>`).join('')||'<div class="empty">Aucun revenu ce mois.</div>';
+  document.getElementById('popRevList').innerHTML=mine.map(x=>`<div class="ritem"><div class="rt"><b>${esc(x.name)}</b><small>${lbl(x)}${x.date?' · '+fd(x.date):''}${x.deferred?' · paiement différé':''}</small></div><span class="ra">${euro(x.amount)}</span><button class="rb e" onclick="openRevenue(${x._i})">${PEN_C}</button><button class="rb d" onclick="deleteRevenue(${x._i})">${TRA_C}</button></div>`).join('')||'<div class="empty">Aucun revenu ce mois.</div>';
+  {const nk=nextKeyOf(data.active),pend=((data.pendingRevenues||{})[nk]||[]).map((x,j)=>({...x,_j:j})).filter(x=>x.person!==(ME==='arnaud'?'sandra':'arnaud'));
+   if(pend.length)document.getElementById('popRevList').innerHTML+=`<div class="vsec"><span>Comptera dans ${monthLabel(nk)}</span></div>`+pend.map(x=>`<div class="ritem" style="opacity:.75"><div class="rt"><b>${esc(x.name)}</b><small>${lbl(x)}${x.date?' · '+fd(x.date):''} · paiement différé</small></div><span class="ra">${euro(x.amount)}</span><button class="rb d" onclick="deletePendingRevenue('${nk}',${x._j})">${TRA_C}</button></div>`).join('');}
   const tot=money2(data.provisions.reduce((s,p)=>s+effectiveProvision(p),0)),a=money2(tot/2),s2=money2(tot-a);
   ['popProvSub'].forEach(id=>document.getElementById(id).textContent='À mettre ce mois-ci : '+euro(tot));
   [['pvTot',tot],['pvA',a],['pvS',s2]].forEach(([id,v])=>document.getElementById(id).textContent=euro(v));
