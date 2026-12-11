@@ -1300,7 +1300,14 @@ function toggleFixed(i,v){
   // Le solde du compte commun reste modifiable à la main (Comptes > Compte commun).
   const m=cur(),f=m.fixed[i];if(!f||!!f.paid===!!v)return;
   f.paid=v;m.commonAccount=money2((+m.commonAccount||0)+(v?-1:1)*(+f.amount||0));save()}
-function toggleFixedTransfer(who,v){cur().fixedTransfer[who]=v;save()}
+function toggleFixedTransfer(who,v){
+  // Cocher « Versée » ajoute sa part au compte commun, décocher la retire.
+  const m=cur();if(!!m.fixedTransfer[who]===!!v)return;m.fixedTransfer[who]=v;
+  if(!m.fixedInAcc)m.fixedInAcc={};
+  if(v){const tot=m.fixed.reduce((z,x)=>z+(+x.amount||0),0),hA=money2(tot/2),part=who==='arnaud'?hA:money2(tot-hA);
+    m.fixedInAcc[who]=part;m.commonAccount=money2((+m.commonAccount||0)+part)}
+  else if(+m.fixedInAcc[who]){m.commonAccount=money2((+m.commonAccount||0)-(+m.fixedInAcc[who]));delete m.fixedInAcc[who]}
+  save()}
 
 function provPaidIn(p,k){return money2((p&&p.payments||[]).reduce((z,x)=>String(x.date||'').slice(0,7)===k?z+(+x.amount||0):z,0))}
 function previousProvEntry(p,k){
@@ -1721,7 +1728,14 @@ function toggleFixed(i,v){
   // Le solde du compte commun reste modifiable à la main (Comptes > Compte commun).
   const m=cur(),f=m.fixed[i];if(!f||!!f.paid===!!v)return;
   f.paid=v;m.commonAccount=money2((+m.commonAccount||0)+(v?-1:1)*(+f.amount||0));save()}
-function toggleFixedTransfer(who,v){cur().fixedTransfer[who]=v;save()}
+function toggleFixedTransfer(who,v){
+  // Cocher « Versée » ajoute sa part au compte commun, décocher la retire.
+  const m=cur();if(!!m.fixedTransfer[who]===!!v)return;m.fixedTransfer[who]=v;
+  if(!m.fixedInAcc)m.fixedInAcc={};
+  if(v){const tot=m.fixed.reduce((z,x)=>z+(+x.amount||0),0),hA=money2(tot/2),part=who==='arnaud'?hA:money2(tot-hA);
+    m.fixedInAcc[who]=part;m.commonAccount=money2((+m.commonAccount||0)+part)}
+  else if(+m.fixedInAcc[who]){m.commonAccount=money2((+m.commonAccount||0)-(+m.fixedInAcc[who]));delete m.fixedInAcc[who]}
+  save()}
 function fixedBefore11Total(){
   const m=cur(),t=totals();
   const commonMinusRemain=(+m.commonAccount||0)-Math.max(0,t.fixed-t.fixedPaid);
