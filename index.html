@@ -2441,7 +2441,7 @@ function savePayment(j){
 }
 function deletePayment(j){
   const p=data.provisions[PROVSEL];if(!p||!p.payments||!p.payments[j])return;
-  if(!confirm('Supprimer ce versement ?'))return;
+  if(!confirm(p.payments[j].vid?'Ce versement vient d\'une dépense payée avec cette provision.\n\nLe supprimer remettra la dépense dans les dépenses variables. Continuer ?':'Supprimer ce versement ?'))return;
   const x=p.payments.splice(j,1)[0];if(provInCycle(p,x))adjPaid(p,-(+x.amount||0));if(x.vid)Object.values(data.months).forEach(m=>(m.variables||[]).forEach(v=>{if(v.vid===x.vid){delete v.vid;delete v.provName}}));save();
 }
 function renderProvDet(){
@@ -2458,7 +2458,7 @@ function renderProvDet(){
   {const c=provCalc(p);T('pdInfo','Il reste '+euro(c.base)+' à couvrir (budget − déjà payé − solde de début de mois)'+(c.n!==null?', à répartir sur '+c.left+' mois (mois en cours inclus), soit '+euro(c.real)+' par mois.':'.')+' Tu peux mettre un autre montant avec « Modifier ».')}
   const pays=(p.payments||[]).map((x,j)=>({...x,_j:j})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   const diff=money2(paid-pays.filter(x=>provInCycle(p,x)).reduce((z,x)=>z+(+x.amount||0),0));
-  const rows=pays.map(x=>`<div class="pvr${provInCycle(p,x)?'':' old'}"><span class="pdt">${fdate(x.date)}${provInCycle(p,x)?'':'<small> · échéance précédente</small>'}</span><b class="a">${euro(x.amount)}</b><button class="rb bb" onclick="openPayment(${x._j})">${PEN2}</button><button class="rb d" onclick="deletePayment(${x._j})">${TRA2}</button></div>`).join('');
+  const rows=pays.map(x=>`<div class="pvr${provInCycle(p,x)?'':' old'}"><span class="pdt">${fdate(x.date)}${provInCycle(p,x)?'':'<small> · échéance précédente</small>'}${x.vid?'<small class="vpv">Dépense : '+esc(x.note||'sans note')+'</small>':''}</span><b class="a">${euro(x.amount)}</b><button class="rb bb" onclick="openPayment(${x._j})">${PEN2}</button><button class="rb d" onclick="deletePayment(${x._j})">${TRA2}</button></div>`).join('');
   const other=Math.abs(diff)>0.004?`<div class="pvr other"><span class="pdt">${diff>0?'Autres paiements (avant le suivi)':'Ajustement'}</span><b class="a">${euro(diff)}</b></div>`:'';
   const due=p.due&&p.due>dateNow(),cyc=paid>0&&paid>=money2(+p.amount||0)-0.004&&due?`<div class="pvr cyc"><span class="pdt">Échéance payée ? Démarre un nouveau cycle jusqu'au ${fdate(p.due)}.</span><button class="pdcyc" onclick="newProvCycle()">Nouveau cycle</button></div>`:'';
   $('pdPays').innerHTML=cyc+(rows+other)||'<div class="empty" style="padding:14px">Aucun versement enregistré.</div>';
