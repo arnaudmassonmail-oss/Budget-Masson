@@ -844,6 +844,8 @@ body.vother .nhead h1,body.vother .nt b{color:#8a1726}
 <div class="pophead"><img class="popico" data-home-ico="4" alt=""><h2 id="pdT">Disponible</h2><button class="popx bl" onclick="closePop('popDisp')">×</button></div>
 <div class="dtop"><div class="dbig"><small>Montant disponible</small><b id="pdMain"></b></div></div>
 <div class="dlist" id="pdRows"></div>
+<div id="pdSaved"></div>
+<button class="addbar g" style="margin:0 14px 12px;width:calc(100% - 28px)" onclick="openSave()"><svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="12" fill="currentColor"/><path d="M12 6.500v11M6.500 12h11" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg><b>Mettre de côté</b></button>
 <div class="dres" hidden><img class="rimg" data-home-ico="4" alt=""><div class="rt"><b>Montant disponible</b><small id="pdFor"></small></div><b id="pdMain2"></b></div>
 </div></div>
 <div class="pop" id="popCmp" onclick="if(event.target===this)closePop('popCmp')"><div class="popcard pcmp">
@@ -1047,6 +1049,13 @@ function renderBak(){
 }
 
 function cur(){return data.months[data.active]}
+function migrateSaved1(){
+  if(data.migSaved1)return;data.migSaved1=true;
+  const m=data.months['2026-12'];if(!m)return;
+  const i=(m.variables||[]).findIndex(v=>/^compte [ée]pargne$/i.test(String(v.note||v.name||'').trim())&&Math.abs(+v.amount-197.14)<0.01&&v.person==='arnaud');
+  if(i<0)return;const v=m.variables.splice(i,1)[0];
+  (m.saved=m.saved||[]).push({person:'arnaud',amount:197.14,dest:'acc:long',date:v.date||'2026-12-11',inAcc:197.14});
+}
 function save(){
   try{applyPendingRevenues()}catch(e){}
   localStorage.setItem(KEY,JSON.stringify(data));
@@ -1175,6 +1184,9 @@ function personTotals(){
   const provHalfS=money2(prov-provHalfA);
   const provA=m.provTransfer?.arnaud?provHalfA:0;
   const provS=m.provTransfer?.sandra?provHalfS:0;
+  // « Mis de côté » : virements vers une épargne (pas des dépenses).
+  const savedA=(m.saved||[]).reduce((z,x)=>z+(x.person==='arnaud'?+x.amount||0:0),0);
+  const savedS=(m.saved||[]).reduce((z,x)=>z+(x.person==='sandra'?+x.amount||0:0),0);
 
   return {
     incomeA:money2(incomeA),
@@ -1185,8 +1197,10 @@ function personTotals(){
     fixedS:money2(fixedS),
     provA:money2(provA),
     provS:money2(provS),
-    availableA:money2(incomeA-fixedA-variableA-provA),
-    availableS:money2(incomeS-fixedS-variableS-provS)
+    savedA:money2(savedA),
+    savedS:money2(savedS),
+    availableA:money2(incomeA-fixedA-variableA-provA-savedA),
+    availableS:money2(incomeS-fixedS-variableS-provS-savedS)
   };
 }
 function totals(){
@@ -1255,6 +1269,23 @@ function applyPendingRevenues(){
     delete P[k];did=true});
   return did}
 function deletePendingRevenue(k,j){if(confirm('Supprimer ce revenu différé ?')){data.pendingRevenues[k].splice(j,1);if(!data.pendingRevenues[k].length)delete data.pendingRevenues[k];save()}}
+function openSave(){
+  const t=personTotals(),av=ME==='arnaud'?t.availableA:t.availableS,acc=revDest().filter(d=>d[0].startsWith('acc:'));
+  if(!acc.length)return alert('Aucun compte d\'épargne. Ajoute-en un dans Comptes.');
+  document.getElementById('modalTitle').textContent='Mettre de côté';
+  document.getElementById('form').innerHTML=`
+  <label>Vers le compte</label><select id="svDest">${acc.map(([v,l])=>`<option value="${v}" ${v==='acc:long'?'selected':''}>${esc(l)}</option>`).join('')}</select>
+  <label>Montant (€)</label><input id="svAmount" type="number" step=".01" value="${av>0?money2(av):''}" placeholder="0,00">
+  <label>Date</label><input id="svDate" type="date" value="${dateNow()}">
+  <button class="bluebtn" onclick="saveSave()">Mettre de côté</button>`;
+  document.getElementById('modal').classList.add('open')}
+function saveSave(){
+  const amount=money2(+document.getElementById('svAmount').value);if(!(amount>0))return alert('Indique un montant.');
+  const m=cur(),dest=document.getElementById('svDest').value;
+  (m.saved=m.saved||[]).push({person:ME,amount,dest,date:document.getElementById('svDate').value,inAcc:amount});
+  accAdjust(m,dest,amount);save();closeModal()}
+function deleteSave(i){if(!confirm('Supprimer ce montant mis de côté ?\n\nIl sera retiré du compte d\'épargne et rendu au disponible.'))return;
+  const m=cur(),x=m.saved[i];if(+x.inAcc)accAdjust(m,x.dest,-(+x.inAcc));m.saved.splice(i,1);save()}
 function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)accAdjust(m,r.person,-(+r.inAcc));m.revenues.splice(i,1);save()}}
 
 function openExpense(i=null){
@@ -2298,7 +2329,9 @@ function renderPops2(){
   T('pdT','Disponible '+n);T('pdMain',euro(av));T('pdMain2',euro(av));T('pdFor','Pour '+n+' ce mois-ci');
   $('pdMain').style.color=$('pdMain2').style.color=av<0?'#c4122f':'';
   const row=(i,l,sub,v,c,op)=>`<div class="drow"><img class="rimg" src="${hico(i)}" alt=""><div class="rt"><b>${l}</b>${sub?'<small>'+sub+'</small>':''}</div><b class="amt ${c}">${v}</b><span class="op ${c}">${op}</span></div>`;
-  $('pdRows').innerHTML=row(0,'Revenus '+n,'',euro(inc),'green','+')+row(1,'Dépenses fixes','',neg(fx),'red','−')+row(3,'Provisions prévisionnelles','',neg(pv),'red','−')+row(2,'Dépenses variables ('+n+')','Total du mois',neg(vr),'red','−');
+  $('pdRows').innerHTML=row(0,'Revenus '+n,'',euro(inc),'green','+')+row(1,'Dépenses fixes','',neg(fx),'red','−')+row(3,'Provisions prévisionnelles','',neg(pv),'red','−')+row(2,'Dépenses variables ('+n+')','Total du mois',neg(vr),'red','−')+((A?t.savedA:t.savedS)?row(4,'Mis de côté','Vers l\'épargne',neg(A?t.savedA:t.savedS),'red','−'):'');
+  {const sv=(m.saved||[]).map((x,i)=>({...x,_i:i})).filter(x=>x.person===ME);
+   $('pdSaved').innerHTML=sv.length?`<div class="vsec" style="margin:0 14px"><span>Mis de côté ce mois-ci</span></div><div class="dlist">`+sv.map(x=>`<div class="ritem"><div class="rt"><b>${esc(revDestLabel(x.dest))}</b><small>${x.date?new Intl.DateTimeFormat('fr-FR').format(new Date(x.date+'T00:00:00')):''}</small></div><span class="ra">${euro(x.amount)}</span><button class="rb d" onclick="deleteSave(${x._i})">${TRA_C}</button></div>`).join('')+'</div>':'';}
   // --- Comptes
   const s0=m.savings||{longBudget:0,longBalance:0,taxBudget:0,taxBalance:0},s={...s0,longBalance:accHidden('long')?0:s0.longBalance,taxBalance:accHidden('tax')?0:s0.taxBalance},short=money2(data.provisions.reduce((z,p)=>z+provBalance(p),0)),sur=fixedBefore11Total();
   const accTot=money2((+m.commonAccount||0)+(+s.longBalance||0)+short+(+s.taxBalance||0)+(data.accounts||[]).reduce((z,a)=>z+(+a.amount||0),0));
@@ -2530,6 +2563,7 @@ function renderHome(){
    set('nVar',euro(A?t.variableA:t.variableS));set('nProv',euro(A?provHalf:money2(t.prov-provHalf)));}
 }
 function render(){
+  if(!data.migSaved1){migrateSaved1();save();return}
   fillMonthSelects();renderHome();renderPops();renderPops2();renderProvDet();renderVarStats();renderMonthRow();renderMonthPop();renderBak();renderMonthManager();renderRevenues();renderDashboard();renderSavings();renderFixed();renderVariables();renderProvisions();syncProvisionHorizontalScroll();updateProvisionFloatingHeader();renderStats();renderHistory();
   ['dashboard','revenues','accounts','fixed','variables','provision','stats','month'].forEach(id=>{const el=document.getElementById('monthBadge-'+id);if(el)el.textContent=monthLabel(data.active)});
 }
