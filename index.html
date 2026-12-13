@@ -341,6 +341,7 @@ footer.note{font-size:11px;color:var(--muted);text-align:center;padding:15px 4px
 .drow .rt b{display:block}
 .acr .rt b{font-size:15px;white-space:nowrap}
 .acr .rt b{white-space:normal;overflow-wrap:anywhere}.acrest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.acrest small{width:100%;font-weight:700;color:#5f6f88}
+.vpv{display:block;font-size:12px;font-weight:700;color:#5b3fc4;margin-top:2px}
 .nsug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.nsug:empty{display:none}.nsug button{background:#ece7fd;color:#3a2585;border:0;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700}
 .acsav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-weight:700;color:#0d2a5c}
 .acr .rt small b{display:inline;font-size:12px;white-space:normal}
@@ -1168,8 +1169,8 @@ function personTotals(){
   const cHalf=x=>m.closed?(+x.amount||0)/2:0;
   const incomeA=m.revenues.reduce((s,x)=>s+(x.person==='arnaud'?+x.amount||0:x.person==='commun'?cHalf(x):0),0);
   const incomeS=m.revenues.reduce((s,x)=>s+(x.person==='sandra'?+x.amount||0:x.person==='commun'?cHalf(x):0),0);
-  const variableA=m.variables.reduce((s,x)=>s+(x.person==='arnaud'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
-  const variableS=m.variables.reduce((s,x)=>s+(x.person==='sandra'?+x.amount||0:x.person==='commun'?(+x.amount||0)/2:0),0);
+  const variableA=m.variables.reduce((s,x)=>s+(x.person==='arnaud'?vAmt(x):x.person==='commun'?vAmt(x)/2:0),0);
+  const variableS=m.variables.reduce((s,x)=>s+(x.person==='sandra'?vAmt(x):x.person==='commun'?vAmt(x)/2:0),0);
 
   // Les dépenses fixes ne sont attribuées à une personne que si sa case
   // de « Répartition du total » est cochée.
@@ -1209,7 +1210,7 @@ function totals(){
   const fixed=m.fixed.reduce((s,x)=>s+(+x.amount||0),0);
   const fixedPaid=m.fixed.filter(x=>x.paid).reduce((s,x)=>s+(+x.amount||0),0);
   const fixedReal=0;
-  const variable=m.variables.reduce((s,x)=>s+(+x.amount||0),0);
+  const variable=m.variables.reduce((s,x)=>s+vAmt(x),0);
   const prov=data.provisions.reduce((s,p)=>{
     const e=provEntry(p),r=realProvision(p);
     return s+effectiveProvision(p,e);
@@ -1310,16 +1311,26 @@ function openExpense(i=null){
   <label>Pour</label><select id="ePerson"><option value="arnaud" ${t.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${t.person==='sandra'?'selected':''}>Sandra</option>${legacyCommon?'<option value="commun" selected>Commun (ancienne dépense)</option>':''}</select>
   <label>Catégorie</label><select id="eCat">${data.categories.map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('')}</select>
   <label>Date</label><input id="eDate" type="date" value="${t.date||dateNow()}">
+  <label>Payé avec</label><select id="eProv"><option value="">Mon argent</option>${data.provisions.map((p,j)=>`<option value="${j}" ${t.vid&&provOfVid(t.vid)===p?'selected':''}>Provision : ${esc(p.name)}</option>`).join('')}</select>
   <label>Note</label><textarea id="eNote" placeholder="Nom du magasin, détail..." oninput="noteSuggest()">${esc(t.note||'')}</textarea><div id="eSug" class="nsug"></div>
   <button class="primary" onclick="saveExpense(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
 }
+// Dépense « payée avec une provision » : elle ne compte pas dans les dépenses
+// variables ; un versement du même montant est ajouté à la provision.
+function vAmt(x){return x.vid?0:(+x.amount||0)}
+function provOfVid(vid){return data.provisions.find(p=>(p.payments||[]).some(y=>y.vid===vid))}
+function unlinkProvPay(vid){const p=provOfVid(vid);if(!p)return;const j=p.payments.findIndex(y=>y.vid===vid),x=p.payments.splice(j,1)[0];if(provInCycle(p,x))adjPaid(p,-(+x.amount||0))}
 function saveExpense(i){
   const amount=+document.getElementById('eAmount').value;if(amount<=0)return alert('Indique un montant.');
   const obj={amount,person:document.getElementById('ePerson').value,category:document.getElementById('eCat').value,date:document.getElementById('eDate').value,note:document.getElementById('eNote').value.trim()};
+  const prev=i===null?null:cur().variables[i];if(prev&&prev.vid)unlinkProvPay(prev.vid);
+  const pj=document.getElementById('eProv')?.value;
+  if(pj!==''&&pj!==undefined&&data.provisions[+pj]){const p=data.provisions[+pj];obj.vid=(prev&&prev.vid)||('v'+Date.now().toString(36));obj.provName=p.name;
+    if(!p.payments)p.payments=[];const nx={date:obj.date||dateNow(),amount:money2(amount),vid:obj.vid,note:obj.note};p.payments.push(nx);if(provInCycle(p,nx))adjPaid(p,+nx.amount)}
   if(i===null)cur().variables.push(obj);else cur().variables[i]=obj;save();closeModal()
 }
-function deleteExpense(i){if(confirm('Supprimer cette dépense ?')){cur().variables.splice(i,1);save()}}
+function deleteExpense(i){if(confirm('Supprimer cette dépense ?')){const x=cur().variables[i];if(x.vid)unlinkProvPay(x.vid);cur().variables.splice(i,1);save()}}
 
 function openFixed(i=null){
   const f=i===null?{name:'',amount:0,paid:false}:cur().fixed[i];
@@ -2331,7 +2342,7 @@ function renderPops2(){
   T('pfxSub','Total : '+euro(t.fixed));T('pfxMy',euro(mine));T('pfxRest',euro(money2(m.fixed.filter(f=>!f.paid).reduce((z,f)=>z+(+f.amount||0),0))));$('pfxChk').checked=!!m.fixedTransfer?.[ME];{const b11=m.fixed.filter(f=>f.debitDate&&(+f.debitDate.slice(8,10)||99)<11),S=l=>money2(l.reduce((z,f)=>z+(+f.amount||0),0)),tot=S(b11),rest=S(b11.filter(f=>!f.paid));T('pfx11',euro(rest));T('pfx11s',rest>0?'dont '+euro(rest)+' avant le 11':'');}
   $('pfxList').innerHTML=m.fixed.map((f,i)=>({f,i})).sort((a,b)=>(+b.f.amount||0)-(+a.f.amount||0)).map(({f,i})=>`<div class="ritem fxr"><i class="ci rdc">${fixIcon(f.name)}</i><div class="rt"><b>${esc(f.name)}</b><small>${f.debitDate?'Le '+fdate(f.debitDate).slice(0,5):'Mensuel'}</small></div><span class="ra rd">${euro(f.amount)}</span><label class="pc"><input class="check" type="checkbox" ${f.paid?'checked':''} onchange="toggleFixed(${i},this.checked)"><span>Payée</span></label><button class="rb rr" onclick="openFixed(${i})">${PEN_C}</button><button class="rb rr" onclick="deleteFixed(${i})">${TRA_C}</button></div>`).join('')||'<div class="empty">Aucune dépense fixe.</div>';
   // --- Dépenses variables
-  const vc={};m.variables.forEach(x=>{const o=vc[x.category]??={a:0,s:0},v=+x.amount||0;if(x.person==='arnaud')o.a+=v;else if(x.person==='sandra')o.s+=v;else{o.a+=v/2;o.s+=v/2}});
+  const vc={};m.variables.forEach(x=>{const o=vc[x.category]??={a:0,s:0},v=vAmt(x);if(x.person==='arnaud')o.a+=v;else if(x.person==='sandra')o.s+=v;else{o.a+=v/2;o.s+=v/2}});
   const cats=Object.entries(vc).sort((x,y)=>x[0].localeCompare(y[0],'fr',{sensitivity:'base'}));
   $('pvaRows').innerHTML=cats.map(([c,o])=>`<button class="vr" data-c="${esc(c)}" onclick="openVarCat(this.dataset.c)"><span class="nm"><i class="ci blc">${catIcon(c)}</i>${esc(c)}</span><span class="cb">${euro(o.a)}</span><span class="cs">${euro(o.s)}</span><span class="vc"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg></span></button>`).join('')||'<div class="empty">Aucune dépense variable ce mois.</div>';
   T('pvaTA',euro(t.variableA));T('pvaTS',euro(t.variableS));T('pvaSub','Total du mois : '+euro(t.variable));
@@ -2372,12 +2383,12 @@ function renderVarCat(){
   const ALL=VARCAT==='__all__';
   const items=m.variables.map((x,i)=>({...x,_i:i})).filter(x=>ALL||x.category===VARCAT).sort((a,b)=>b._i-a._i);
   const A=items.filter(x=>x.person==='arnaud'),S=items.filter(x=>x.person==='sandra'),C=items.filter(x=>x.person!=='arnaud'&&x.person!=='sandra');
-  const sum=l=>l.reduce((z,x)=>z+(+x.amount||0),0),com=sum(C)/2;
+  const sum=l=>l.reduce((z,x)=>z+vAmt(x),0),com=sum(C)/2;
   $('pvcIco').innerHTML=ALL?svgI('bars',30):catIcon(VARCAT,30);$('pvcT').textContent=ALL?'Toutes catégories':VARCAT;
   $('pvcA').textContent=euro(money2(sum(A)+com));$('pvcS').textContent=euro(money2(sum(S)+com));
   const cats=ALL||data.categories.includes(VARCAT)?data.categories:[VARCAT,...data.categories];
   const sel=$('pvcSel');if(document.activeElement!==sel)sel.innerHTML='<option value="" selected hidden>Changer de catégorie</option>'+(ALL?'':'<option value="__all__">Toutes catégories</option>')+cats.map(c=>`<option>${esc(c)}</option>`).join('');
-  const row=x=>`<div class="vrow"><span class="vd">${sd(x.date)}</span><span class="vn">${ALL?'<small class="vcg">'+esc(x.category)+'</small>':''}${x.note?esc(x.note):'Sans note'}</span><b class="va">${euro(x.amount)}</b><button class="rb bb" onclick="openExpense(${x._i})">${PEN2}</button><button class="rb d" onclick="deleteExpense(${x._i})">${TRA2}</button></div>`;
+  const row=x=>`<div class="vrow"><span class="vd">${sd(x.date)}</span><span class="vn">${ALL?'<small class="vcg">'+esc(x.category)+'</small>':''}${x.note?esc(x.note):'Sans note'}${x.vid?'<small class="vpv">Payé par la provision '+esc(x.provName||'')+'</small>':''}</span><b class="va"${x.vid?' style="opacity:.55"':''}>${euro(x.amount)}</b><button class="rb bb" onclick="openExpense(${x._i})">${PEN2}</button><button class="rb d" onclick="deleteExpense(${x._i})">${TRA2}</button></div>`;
   const none='<div class="empty" style="padding:14px">Aucune dépense.</div>';
   $('pvcListA').innerHTML=A.map(row).join('')||none;$('pvcListS').innerHTML=S.map(row).join('')||none;
   $('pvcCommon').innerHTML=C.length?`<div class="vsec cm"><span>Dépenses communes (50 / 50)</span></div><div class="vlist">${C.map(row).join('')}</div>`:'';
@@ -2431,7 +2442,7 @@ function savePayment(j){
 function deletePayment(j){
   const p=data.provisions[PROVSEL];if(!p||!p.payments||!p.payments[j])return;
   if(!confirm('Supprimer ce versement ?'))return;
-  const x=p.payments.splice(j,1)[0];if(provInCycle(p,x))adjPaid(p,-(+x.amount||0));save();
+  const x=p.payments.splice(j,1)[0];if(provInCycle(p,x))adjPaid(p,-(+x.amount||0));if(x.vid)Object.values(data.months).forEach(m=>(m.variables||[]).forEach(v=>{if(v.vid===x.vid){delete v.vid;delete v.provName}}));save();
 }
 function renderProvDet(){
   if(PROVSEL===null)return;
@@ -2468,7 +2479,7 @@ function renderVarStats(){
   const $=id=>document.getElementById(id);if(!$('stSeg'))return;
   const m=cur(),PN={all:'Total',arnaud:'Arnaud',sandra:'Sandra'};
   $('stSeg').innerHTML=Object.keys(PN).map(k=>`<button class="${k===STATMODE?'on':''}" onclick="setStatMode('${k}')">${PN[k]}</button>`).join('');
-  const agg={};m.variables.forEach(x=>{const v=+x.amount||0,o=agg[x.category]??={a:0,s:0};if(x.person==='arnaud')o.a+=v;else if(x.person==='sandra')o.s+=v;else{o.a+=v/2;o.s+=v/2}});
+  const agg={};m.variables.forEach(x=>{const v=vAmt(x),o=agg[x.category]??={a:0,s:0};if(x.person==='arnaud')o.a+=v;else if(x.person==='sandra')o.s+=v;else{o.a+=v/2;o.s+=v/2}});
   const val=o=>STATMODE==='arnaud'?o.a:STATMODE==='sandra'?o.s:o.a+o.s;
   const list=Object.entries(agg).map(([c,o])=>({c,v:money2(val(o))})).filter(x=>x.v>0.004).sort((a,b)=>b.v-a.v||a.c.localeCompare(b.c,'fr',{sensitivity:'base'}));
   const total=money2(list.reduce((z,x)=>z+x.v,0));
