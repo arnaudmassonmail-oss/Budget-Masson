@@ -341,6 +341,7 @@ footer.note{font-size:11px;color:var(--muted);text-align:center;padding:15px 4px
 .drow .rt b{display:block}
 .acr .rt b{font-size:15px;white-space:nowrap}
 .acr .rt b{white-space:normal;overflow-wrap:anywhere}.acrest{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.acrest small{width:100%;font-weight:700;color:#5f6f88}
+.nsug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.nsug:empty{display:none}.nsug button{background:#ece7fd;color:#3a2585;border:0;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700}
 .acsav{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-weight:700;color:#0d2a5c}
 .acr .rt small b{display:inline;font-size:12px;white-space:normal}
 .acr .ci{width:48px;height:48px}.acr .am{font-size:15px}.acr .rb{width:36px;height:36px}
@@ -1288,6 +1289,18 @@ function deleteSave(i){if(!confirm('Supprimer ce montant mis de côté ?\n\nIl s
   const m=cur(),x=m.saved[i];if(+x.inAcc)accAdjust(m,x.dest,-(+x.inAcc));m.saved.splice(i,1);save()}
 function deleteRevenue(i){if(confirm('Supprimer ce revenu ?')){const m=cur(),r=m.revenues[i];if(+r.inAcc)accAdjust(m,r.person,-(+r.inAcc));m.revenues.splice(i,1);save()}}
 
+// Suggestions de notes déjà utilisées (tous les mois), avec leur catégorie.
+function noteNorm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+let NOTE_SUG=[];
+function noteSuggest(){
+  const box=document.getElementById('eSug');if(!box)return;const q=noteNorm(document.getElementById('eNote').value);
+  if(!q){box.innerHTML='';return}
+  const map={};Object.values(data.months||{}).forEach(m=>(m.variables||[]).forEach(v=>{const n=String(v.note||'').trim(),k=noteNorm(n);if(!k)return;
+    const o=map[k]??={note:n,cat:v.category,c:0,d:''};o.c++;if((v.date||'')>=o.d){o.d=v.date||'';o.note=n;o.cat=v.category}}));
+  NOTE_SUG=Object.entries(map).filter(([k])=>k!==q&&(k.startsWith(q)||k.includes(' '+q)||(q.length>2&&k.includes(q)))).map(x=>x[1]).sort((a,b)=>b.c-a.c).slice(0,5);
+  box.innerHTML=NOTE_SUG.map((x,j)=>`<button type="button" onclick="pickNote(${j})">${esc(x.note)}</button>`).join('')}
+function pickNote(j){const x=NOTE_SUG[j];if(!x)return;document.getElementById('eNote').value=x.note;
+  const c=document.getElementById('eCat');if(c&&x.cat&&[...c.options].some(o=>o.value===x.cat))c.value=x.cat;document.getElementById('eSug').innerHTML=''}
 function openExpense(i=null){
   const t=i===null?{amount:'',category:data.categories[0]||'Divers',date:dateNow(),note:'',person:'arnaud'}:cur().variables[i];
   document.getElementById('modalTitle').textContent=i===null?'Ajouter une dépense':'Modifier la dépense';
@@ -1297,7 +1310,7 @@ function openExpense(i=null){
   <label>Pour</label><select id="ePerson"><option value="arnaud" ${t.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${t.person==='sandra'?'selected':''}>Sandra</option>${legacyCommon?'<option value="commun" selected>Commun (ancienne dépense)</option>':''}</select>
   <label>Catégorie</label><select id="eCat">${data.categories.map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('')}</select>
   <label>Date</label><input id="eDate" type="date" value="${t.date||dateNow()}">
-  <label>Note</label><textarea id="eNote" placeholder="Nom du magasin, détail...">${esc(t.note||'')}</textarea>
+  <label>Note</label><textarea id="eNote" placeholder="Nom du magasin, détail..." oninput="noteSuggest()">${esc(t.note||'')}</textarea><div id="eSug" class="nsug"></div>
   <button class="primary" onclick="saveExpense(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
 }
