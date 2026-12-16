@@ -1505,7 +1505,7 @@ function defaultProvisionFor(p){
   const real=realProvision(p);
   const left=monthDiff(data.active,p.due);
   const dueKnown=!!p.due && isFinite(left);
-  return ((dueKnown && left<=6) || real>=45) ? money2(real) : 0;
+  return money2(real);
 }
 function effectiveProvision(p,e=provEntry(p)){
   // Dès qu'une part (Arnaud / Sandra) est cochée, la somme du mois est « clôturée » :
@@ -1593,8 +1593,7 @@ function openProvision(i=null){
       const previewP={...p,amount,due,rep};
       const previewReal=real;
       const previewLeft=monthDiff(data.active,due);
-      const previewDefault=((due && isFinite(previewLeft) && previewLeft<=6) || previewReal>=45)
-        ? money2(previewReal) : 0;
+      const previewDefault=money2(previewReal);
       document.getElementById('pProvision').value=previewDefault.toFixed(2);
     }
   }
@@ -2242,7 +2241,7 @@ function provNext(p){
   const [y,m]=data.active.split('-').map(Number),nk=keyMonth(new Date(y,m,1));
   const nn=p.due&&isFinite(monthDiff(nk,p.due))?monthDiff(nk,p.due):null;
   const real=nn===null?monthlyProvision(p):money2(nn<=0?base:base/nn);
-  const amount=((nn!==null&&nn<=6)||real>=45)?real:0;
+  const amount=real;
   return {amount,real,shortfall:Math.max(0,money2(-c.bal)),nn};
 }
 function refreshProvTransfers(p,val){
