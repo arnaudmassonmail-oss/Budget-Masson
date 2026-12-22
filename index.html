@@ -1311,7 +1311,8 @@ function openExpense(i=null){
   <label>Pour</label><select id="ePerson"><option value="arnaud" ${t.person==='arnaud'?'selected':''}>Arnaud</option><option value="sandra" ${t.person==='sandra'?'selected':''}>Sandra</option>${legacyCommon?'<option value="commun" selected>Commun (ancienne dépense)</option>':''}</select>
   <label>Catégorie</label><select id="eCat">${data.categories.map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('')}</select>
   <label>Date</label><input id="eDate" type="date" value="${t.date||dateNow()}">
-  <label>Payé avec</label><select id="eProv"><option value="">Mon argent</option>${data.provisions.map((p,j)=>`<option value="${j}" ${t.vid&&provOfVid(t.vid)===p?'selected':''}>Provision : ${esc(p.name)}</option>`).join('')}</select>
+  <label>Payé avec</label><select id="eProv" onchange="document.getElementById('eChqW').hidden=this.value!=='chq'"><option value="">Mon argent</option><option value="chq" ${t.chq?'selected':''}>Chéquier du compte commun</option>${data.provisions.map((p,j)=>`<option value="${j}" ${t.vid&&provOfVid(t.vid)===p?'selected':''}>Provision : ${esc(p.name)}</option>`).join('')}</select>
+  <label class="acsav" id="eChqW" ${t.chq?'':'hidden'}><input class="check" type="checkbox" id="eChqBack" ${t.chqBack?'checked':''}> Argent déjà rebasculé sur le compte commun</label>
   <label>Note</label><textarea id="eNote" placeholder="Nom du magasin, détail..." oninput="noteSuggest()">${esc(t.note||'')}</textarea><div id="eSug" class="nsug"></div>
   <button class="primary" onclick="saveExpense(${i===null?'null':i})">Enregistrer</button>`;
   document.getElementById('modal').classList.add('open')
@@ -1324,13 +1325,16 @@ function unlinkProvPay(vid){const p=provOfVid(vid);if(!p)return;const j=p.paymen
 function saveExpense(i){
   const amount=+document.getElementById('eAmount').value;if(amount<=0)return alert('Indique un montant.');
   const obj={amount,person:document.getElementById('ePerson').value,category:document.getElementById('eCat').value,date:document.getElementById('eDate').value,note:document.getElementById('eNote').value.trim()};
-  const prev=i===null?null:cur().variables[i];if(prev&&prev.vid)unlinkProvPay(prev.vid);
+  const m0=cur(),prev=i===null?null:m0.variables[i];if(prev&&prev.vid)unlinkProvPay(prev.vid);
+  // Chèque du compte commun : retiré du compte commun tant que l'argent n'a pas été rebasculé.
+  if(prev&&prev.chq&&!prev.chqBack)m0.commonAccount=money2((+m0.commonAccount||0)+(+prev.amount||0));
   const pj=document.getElementById('eProv')?.value;
+  if(pj==='chq'){obj.chq=true;obj.chqBack=!!document.getElementById('eChqBack')?.checked;if(!obj.chqBack)m0.commonAccount=money2((+m0.commonAccount||0)-amount)}
   if(pj!==''&&pj!==undefined&&data.provisions[+pj]){const p=data.provisions[+pj];obj.vid=(prev&&prev.vid)||('v'+Date.now().toString(36));obj.provName=p.name;
     if(!p.payments)p.payments=[];const nx={date:obj.date||dateNow(),amount:money2(amount),vid:obj.vid,note:obj.note};p.payments.push(nx);if(provInCycle(p,nx))adjPaid(p,+nx.amount)}
   if(i===null)cur().variables.push(obj);else cur().variables[i]=obj;save();closeModal()
 }
-function deleteExpense(i){if(confirm('Supprimer cette dépense ?')){const x=cur().variables[i];if(x.vid)unlinkProvPay(x.vid);cur().variables.splice(i,1);save()}}
+function deleteExpense(i){if(confirm('Supprimer cette dépense ?')){const m=cur(),x=m.variables[i];if(x.vid)unlinkProvPay(x.vid);if(x.chq&&!x.chqBack)m.commonAccount=money2((+m.commonAccount||0)+(+x.amount||0));m.variables.splice(i,1);save()}}
 
 function openFixed(i=null){
   const f=i===null?{name:'',amount:0,paid:false}:cur().fixed[i];
@@ -2387,7 +2391,7 @@ function renderVarCat(){
   $('pvcA').textContent=euro(money2(sum(A)+com));$('pvcS').textContent=euro(money2(sum(S)+com));
   const cats=ALL||data.categories.includes(VARCAT)?data.categories:[VARCAT,...data.categories];
   const sel=$('pvcSel');if(document.activeElement!==sel)sel.innerHTML='<option value="" selected hidden>Changer de catégorie</option>'+(ALL?'':'<option value="__all__">Toutes catégories</option>')+cats.map(c=>`<option>${esc(c)}</option>`).join('');
-  const row=x=>`<div class="vrow"><span class="vd">${sd(x.date)}</span><span class="vn">${ALL?'<small class="vcg">'+esc(x.category)+'</small>':''}${x.note?esc(x.note):'Sans note'}${x.vid?'<small class="vpv">Payé par la provision '+esc(x.provName||'')+'</small>':''}</span><b class="va"${x.vid?' style="opacity:.55"':''}>${euro(x.amount)}</b><button class="rb bb" onclick="openExpense(${x._i})">${PEN2}</button><button class="rb d" onclick="deleteExpense(${x._i})">${TRA2}</button></div>`;
+  const row=x=>`<div class="vrow"><span class="vd">${sd(x.date)}</span><span class="vn">${ALL?'<small class="vcg">'+esc(x.category)+'</small>':''}${x.note?esc(x.note):'Sans note'}${x.vid?'<small class="vpv">Payé par la provision '+esc(x.provName||'')+'</small>':''}${x.chq?'<small class="vpv">Chèque compte commun'+(x.chqBack?' · ✓ rebasculé':' · à rebasculer')+'</small>':''}</span><b class="va"${x.vid?' style="opacity:.55"':''}>${euro(x.amount)}</b><button class="rb bb" onclick="openExpense(${x._i})">${PEN2}</button><button class="rb d" onclick="deleteExpense(${x._i})">${TRA2}</button></div>`;
   const none='<div class="empty" style="padding:14px">Aucune dépense.</div>';
   $('pvcListA').innerHTML=A.map(row).join('')||none;$('pvcListS').innerHTML=S.map(row).join('')||none;
   $('pvcCommon').innerHTML=C.length?`<div class="vsec cm"><span>Dépenses communes (50 / 50)</span></div><div class="vlist">${C.map(row).join('')}</div>`:'';
