@@ -1060,6 +1060,8 @@ function migrateSaved1(){
 }
 function save(){
   try{applyPendingRevenues()}catch(e){}
+  // Report du disponible tenu à jour tant que le mois précédent n'est pas clôturé.
+  try{Object.keys(data.months).forEach(k=>{const nk=nextKeyOf(k);if(!data.months[k].closed&&data.months[nk])carryAvailable(k,nk)})}catch(e){}
   localStorage.setItem(KEY,JSON.stringify(data));
   render();
   if(cloudReady && !cloudApplying){
@@ -2557,10 +2559,10 @@ function shiftDebit(d,k){if(!d)return '';const day=+d.slice(8,10)||1;return k+'-
 function createNewMonth(){
   const ks=monthsList(),last=ks[ks.length-1],lm=data.months[last],k=nextMonthKey();
   if(data.months[k]){selectMonth(k);return}
-  let msg=lm.closed?'Créer '+capM(monthLabel(k))+' ?':capM(monthLabel(last))+' n\'est pas encore clôturé. Le clôturer maintenant et créer '+capM(monthLabel(k))+' ?';
-  msg+='\n\nLes dépenses fixes et les provisions sont reportées. Le disponible de chacun (même négatif) est ajouté aux revenus. Revenus, dépenses variables et paiements repartent à zéro.';
+  let msg='Créer '+capM(monthLabel(k))+' ?';
+  if(!lm.closed)msg+='\n\n'+capM(monthLabel(last))+' reste ouvert : tu pourras encore y ajouter des dépenses et le clôturer plus tard.';
+  msg+='\n\nLes dépenses fixes et les provisions sont reportées. Le disponible de chacun (même négatif) est ajouté aux revenus et se met à jour tant que '+capM(monthLabel(last))+' n\'est pas clôturé.';
   if(!confirm(msg))return;
-  if(!lm.closed){lm.closed=true;lm.closedAt=dateNow()}
   const fixedTotal=lm.fixed.reduce((z,x)=>z+(+x.amount||0),0);
   data.months[k]={revenues:[],variables:[],fixed:lm.fixed.map(x=>({name:x.name,amount:x.amount,debitDate:shiftDebit(x.debitDate,k),paid:false})),
     fixedTransfer:{arnaud:false,sandra:false},fixedContribution:{arnaud:money2(fixedTotal/2),sandra:money2(fixedTotal-fixedTotal/2)},provTransfer:{arnaud:false,sandra:false},
